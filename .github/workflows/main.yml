@@ -1,0 +1,46 @@
+
+name: Build Salmani Graphics Studio APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract Project
+        run: |
+          mkdir source
+          unzip -q SALMANI_GRAPHICS_STUDIO_Mobile_Build_Project.zip -d source
+          FILE=$(find source -name gradlew -type f | head -1)
+          test -n "$FILE"
+          PROJECT_DIR=$(dirname "$FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+      - name: Fix Gradle Version
+        run: |
+          cd "$PROJECT_DIR"
+          sed -i 's/gradle-8\.7/gradle-8.9/g' gradle/wrapper/gradle-wrapper.properties
+          chmod +x gradlew
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Salmani-Graphics-Studio-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          
